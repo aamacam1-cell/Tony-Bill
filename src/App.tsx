@@ -272,7 +272,10 @@ export default function App() {
     setLastSavedOrPrintedNo(record.invoiceNo);
 
     if (record.snapshot) {
-      setCustomer({ ...record.snapshot.customer });
+      setCustomer({
+        ...record.snapshot.customer,
+        contact: record.snapshot.customer.contact || record.snapshot.meta?.jobName || '',
+      });
       setMeta({ ...record.snapshot.meta });
       setItems(record.snapshot.items.map((it) => ({ ...it })));
       setVatMode(record.snapshot.vatMode);

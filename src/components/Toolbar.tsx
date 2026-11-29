@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Printer,
-  RotateCcw,
   Save,
   Check,
   FileText,
@@ -12,12 +11,14 @@ import {
   Store,
   History,
   BookmarkCheck,
-  Hash,
   WifiOff,
   Wifi,
   Download,
   FileSpreadsheet,
   ArrowLeft,
+  Menu,
+  X,
+  FilePlus2,
 } from 'lucide-react';
 import { AppPageView } from '../types';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWA';
@@ -61,8 +62,30 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 }) => {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [invoiceSaveSuccess, setInvoiceSaveSuccess] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const isOnline = useOnlineStatus();
   const { isInstallable, isInstalled, install } = usePWAInstall();
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMenuOpen]);
 
   const handleSaveIssuerClick = () => {
     onSaveIssuerDefault();
@@ -79,8 +102,87 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   return (
     <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 shadow-xs">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        {/* Left: App Title & Document status & Online/Offline status */}
+        {/* Left: Hamburger Menu + App Title & Document status & Online/Offline status */}
         <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Hamburger Menu Dropdown */}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              aria-expanded={isMenuOpen}
+              aria-label="เปิดเมนูจัดการ"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-2xs cursor-pointer ${
+                isMenuOpen
+                  ? 'bg-slate-900 border-slate-900 text-white'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700'
+              }`}
+              title="เมนูจัดการ (ประวัติย้อนหลัง, ฐานข้อมูลลูกค้า, แก้ไขข้อมูลร้าน)"
+            >
+              {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <span className="hidden sm:inline">เมนู</span>
+            </button>
+
+            {isMenuOpen && (
+              <div className="absolute left-0 top-full mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50">
+                <div className="px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1">
+                  จัดการข้อมูลและประวัติ
+                </div>
+
+                {/* Invoice History Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onOpenHistoryModal();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-sm font-semibold transition-colors cursor-pointer"
+                  title="ดูประวัติใบกำกับภาษีที่บันทึกไว้ในเครื่อง"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <History className="w-4 h-4 text-orange-600 shrink-0" />
+                    <span>ประวัติย้อนหลัง</span>
+                  </span>
+                  <span className="text-xs bg-orange-100 text-orange-800 font-mono px-2 py-0.5 rounded font-bold">
+                    {historyCount}
+                  </span>
+                </button>
+
+                {/* Customer Database Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onOpenCustomerModal();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-sm font-semibold transition-colors cursor-pointer"
+                  title="จัดการฐานข้อมูลลูกค้า (บันทึก, แก้ไข, เพิ่มรายชื่อ)"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Users className="w-4 h-4 text-orange-600 shrink-0" />
+                    <span>ฐานข้อมูลลูกค้า</span>
+                  </span>
+                  <span className="text-xs bg-slate-100 text-slate-700 font-mono px-2 py-0.5 rounded font-bold">
+                    {customerCount}
+                  </span>
+                </button>
+
+                {/* Edit Issuer Info Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onOpenIssuerModal();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-sm font-semibold transition-colors cursor-pointer"
+                  title="แก้ไขข้อมูลร้านค้าผู้ออกใบกำกับภาษี (ชื่อ, ที่อยู่, เบอร์โทร, เลขผู้เสียภาษี)"
+                >
+                  <Store className="w-4 h-4 text-orange-600 shrink-0" />
+                  <span>แก้ไขข้อมูลร้าน</span>
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="w-10 h-10 rounded-lg bg-orange-600 flex items-center justify-center text-white font-bold shadow-xs shrink-0">
             <FileText className="w-5 h-5" />
           </div>
@@ -123,7 +225,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </div>
         </div>
 
-        {/* Center: Controls for Customer DB, History, Edit Issuer, PWA Install & Zoom */}
+        {/* Center: PWA Install & Zoom */}
         <div className="flex flex-wrap items-center gap-2">
           {/* PWA Install Button when installable */}
           {!isInstalled && isInstallable && (
@@ -137,44 +239,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               <span>ติดตั้งแอพ</span>
             </button>
           )}
-          {/* Invoice History Button */}
-          <button
-            type="button"
-            onClick={onOpenHistoryModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 text-xs sm:text-sm font-semibold text-slate-700 transition-colors shadow-2xs cursor-pointer"
-            title="ดูประวัติใบกำกับภาษีที่บันทึกไว้ในเครื่อง"
-          >
-            <History className="w-4 h-4 text-orange-600" />
-            <span>ประวัติย้อนหลัง</span>
-            <span className="text-xs bg-orange-100 text-orange-800 font-mono px-1.5 py-0.5 rounded font-bold">
-              {historyCount}
-            </span>
-          </button>
-
-          {/* Customer Database Button */}
-          <button
-            type="button"
-            onClick={onOpenCustomerModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 text-xs sm:text-sm font-semibold text-slate-700 transition-colors shadow-2xs cursor-pointer"
-            title="จัดการฐานข้อมูลลูกค้า (บันทึก, แก้ไข, เพิ่มรายชื่อ)"
-          >
-            <Users className="w-4 h-4 text-orange-600" />
-            <span>ฐานข้อมูลลูกค้า</span>
-            <span className="text-xs bg-slate-100 text-slate-700 font-mono px-1.5 py-0.5 rounded font-bold">
-              {customerCount}
-            </span>
-          </button>
-
-          {/* Edit Issuer Info Button */}
-          <button
-            type="button"
-            onClick={onOpenIssuerModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-orange-50 hover:border-orange-400 hover:text-orange-700 text-xs sm:text-sm font-semibold text-slate-700 transition-colors shadow-2xs cursor-pointer"
-            title="แก้ไขข้อมูลร้านค้าผู้ออกใบกำกับภาษี (ชื่อ, ที่อยู่, เบอร์โทร, เลขผู้เสียภาษี)"
-          >
-            <Store className="w-4 h-4 text-orange-600" />
-            <span>แก้ไขข้อมูลร้าน</span>
-          </button>
 
           {/* Zoom controls for desktop preview */}
           <div className="hidden lg:inline-flex items-center gap-1.5 border border-slate-200 rounded-lg p-1 bg-white text-xs sm:text-sm">
@@ -280,14 +344,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             )}
           </button>
 
-          {/* New Bill / Clear Customer & Items button */}
+          {/* New Bill / Clear Customer & Items button (Prominent CTA) */}
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-400 transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow cursor-pointer"
             title="เปิดบิลใหม่: ล้างข้อมูลลูกค้า/ผู้ซื้อและรายการสินค้า พร้อมรันเลขที่บิลถัดไป (+1) โดยคงข้อมูลผู้ขายไว้"
           >
-            <RotateCcw className="w-4 h-4 text-orange-600" />
+            <FilePlus2 className="w-4 h-4" />
             <span>เปิดบิลใหม่</span>
           </button>
 

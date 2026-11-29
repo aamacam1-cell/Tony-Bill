@@ -241,8 +241,8 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Under Header: Compact Meta Fields Grid (เลขที่, วันที่, PO, ผู้ติดต่อ) */}
-          <div className="mt-2 pt-2 border-t border-dashed border-slate-200 grid grid-cols-2 sm:grid-cols-[1.2fr_1.15fr_0.8fr_0.85fr] gap-2 text-xs sm:text-sm">
+          {/* Under Header: Compact Meta Fields Grid (เลขที่, วันที่, PO) */}
+          <div className="mt-2 pt-2 border-t border-dashed border-slate-200 grid grid-cols-1 sm:grid-cols-[1.3fr_1.2fr_1fr] gap-2 text-xs sm:text-sm">
             {/* เลขที่ใบกำกับ: ให้ผู้ใช้ใส่ค่าเอง และจำค่าล่าสุดที่ผู้ใช้แก้ไขไว้ */}
             <div className="flex items-center gap-1 min-w-0">
               <span className="font-semibold text-slate-700 whitespace-nowrap text-xs sm:text-sm shrink-0">
@@ -312,20 +312,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                 onChange={(e) => updateMeta('poNo', e.target.value)}
                 placeholder="ระบุถ้ามี"
                 className="px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 focus:bg-orange-50/50 w-full min-w-0 focus:outline-none text-xs sm:text-xs"
-              />
-            </div>
-
-            {/* ผู้ติดต่อ (เปลี่ยนจากชื่องาน) */}
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="font-semibold text-slate-700 whitespace-nowrap text-xs sm:text-sm shrink-0">
-                ผู้ติดต่อ:
-              </span>
-              <input
-                type="text"
-                value={meta.jobName}
-                onChange={(e) => updateMeta('jobName', e.target.value)}
-                placeholder="ระบุผู้ติดต่อ"
-                className="px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 focus:bg-orange-50/50 w-full min-w-0 focus:outline-none text-xs sm:text-xs truncate"
               />
             </div>
           </div>
@@ -518,7 +504,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             )}
 
             <div className="space-y-1.5 text-xs sm:text-sm">
-              {/* บรรทัด 1: ชื่อลูกค้า + ย้าย สาขา มาต่อท้ายในบรรทัดเดียวกัน */}
+              {/* บรรทัด 1: ชื่อลูกค้า + สาขา */}
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
                   <span className="text-slate-700 print:text-black font-semibold text-xs sm:text-sm whitespace-nowrap shrink-0">
@@ -532,8 +518,8 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     className="w-full font-bold text-slate-900 print:text-black bg-white print:bg-transparent border border-slate-200 print:border-none focus:border-orange-400 focus:outline-none px-2 py-0.5 rounded text-sm sm:text-base"
                   />
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-semibold text-slate-700 print:text-black whitespace-nowrap text-xs sm:text-sm">
+                <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-60">
+                  <span className="font-semibold text-slate-700 print:text-black whitespace-nowrap text-xs sm:text-sm shrink-0">
                     สาขา:
                   </span>
                   <input
@@ -541,12 +527,12 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     value={customer.branch || ''}
                     onChange={(e) => updateCustomer('branch', e.target.value)}
                     placeholder="เช่น สำนักงานใหญ่ หรือ 00000"
-                    className="w-40 px-2 py-0.5 bg-white print:bg-transparent border border-slate-200 print:border-none rounded focus:border-orange-400 focus:outline-none text-xs sm:text-sm font-medium"
+                    className="w-full min-w-0 px-2 py-0.5 bg-white print:bg-transparent border border-slate-200 print:border-none rounded focus:border-orange-400 focus:outline-none text-xs sm:text-sm font-medium"
                   />
                 </div>
               </div>
 
-              {/* บรรทัด 2: ที่อยู่ + ย้าย เบอร์โทร ให้ไปอยู่ต่อท้ายในบรรทัดเดียวกัน (รองรับขึ้นบรรทัดใหม่เมื่อข้อมูลยาว) */}
+              {/* บรรทัด 2: ที่อยู่ (ซ้าย) + ผู้ติดต่อ (อยู่ใต้สาขา และเหนือโทร) กับ โทร (ขวา) */}
               <div className="flex flex-wrap sm:flex-nowrap items-start gap-2">
                 <div className="flex items-start gap-1.5 flex-1 min-w-[200px]">
                   <span className="text-slate-700 print:text-black font-semibold text-xs sm:text-sm whitespace-nowrap shrink-0 pt-0.5 print:pt-0">
@@ -568,18 +554,34 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-semibold text-slate-700 print:text-black whitespace-nowrap text-xs sm:text-sm flex items-center gap-0.5">
-                    <Phone className="w-3.5 h-3.5 text-orange-600 print:text-black shrink-0" />
-                    <span>โทร:</span>
-                  </span>
-                  <input
-                    type="text"
-                    value={customer.phone || ''}
-                    onChange={(e) => updateCustomer('phone', e.target.value)}
-                    placeholder="เบอร์โทรลูกค้า"
-                    className="w-44 px-2 py-0.5 bg-white print:bg-transparent border border-slate-200 print:border-none rounded focus:border-orange-400 focus:outline-none text-xs sm:text-sm font-medium"
-                  />
+                <div className="flex flex-col gap-1.5 shrink-0 w-full sm:w-60">
+                  {/* ผู้ติดต่อ: อยู่ใต้ช่องสาขา และอยู่เหนือช่องโทร */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-700 print:text-black whitespace-nowrap text-xs sm:text-sm shrink-0">
+                      ผู้ติดต่อ:
+                    </span>
+                    <input
+                      type="text"
+                      value={customer.contact || ''}
+                      onChange={(e) => updateCustomer('contact', e.target.value)}
+                      placeholder="ระบุผู้ติดต่อ"
+                      className="w-full min-w-0 px-2 py-0.5 bg-white print:bg-transparent border border-slate-200 print:border-none rounded focus:border-orange-400 focus:outline-none text-xs sm:text-sm font-medium"
+                    />
+                  </div>
+                  {/* โทร */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-700 print:text-black whitespace-nowrap text-xs sm:text-sm flex items-center gap-0.5 shrink-0">
+                      <Phone className="w-3.5 h-3.5 text-orange-600 print:text-black shrink-0" />
+                      <span>โทร:</span>
+                    </span>
+                    <input
+                      type="text"
+                      value={customer.phone || ''}
+                      onChange={(e) => updateCustomer('phone', e.target.value)}
+                      placeholder="เบอร์โทรลูกค้า"
+                      className="w-full min-w-0 px-2 py-0.5 bg-white print:bg-transparent border border-slate-200 print:border-none rounded focus:border-orange-400 focus:outline-none text-xs sm:text-sm font-medium"
+                    />
+                  </div>
                 </div>
               </div>
 
