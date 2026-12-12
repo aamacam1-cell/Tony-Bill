@@ -242,10 +242,10 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </div>
 
           {/* Under Header: Compact Meta Fields Grid (เลขที่, วันที่, PO) */}
-          <div className="mt-2 pt-2 border-t border-dashed border-slate-200 grid grid-cols-1 sm:grid-cols-[1.3fr_1.2fr_1fr] gap-2 text-xs sm:text-sm">
+          <div className="mt-2 pt-2 border-t border-dashed border-slate-200 grid grid-cols-1 sm:grid-cols-[1.25fr_1.25fr_1fr] gap-2 text-sm sm:text-base">
             {/* เลขที่ใบกำกับ: ให้ผู้ใช้ใส่ค่าเอง และจำค่าล่าสุดที่ผู้ใช้แก้ไขไว้ */}
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="font-semibold text-slate-700 whitespace-nowrap text-xs sm:text-sm shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-semibold text-slate-700 whitespace-nowrap text-sm sm:text-base shrink-0">
                 เลขที่:
               </span>
               <div className="flex items-center gap-0.5 flex-1 min-w-0">
@@ -255,7 +255,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   onChange={(e) => updateMeta('invoiceNo', e.target.value)}
                   placeholder="ระบุเลขที่ใบกำกับ"
                   title={meta.invoiceNo ? `เลขที่: ${meta.invoiceNo}` : 'คลิกเพื่อระบุเลขที่ใบกำกับภาษี'}
-                  className="font-bold text-orange-600 print:text-black px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 focus:bg-orange-50/50 w-full min-w-0 focus:outline-none text-xs sm:text-[13px] font-mono tracking-tight"
+                  className="font-bold text-orange-600 print:text-black px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 focus:bg-orange-50/50 w-full min-w-0 focus:outline-none text-sm sm:text-base font-mono tracking-tight"
                 />
                 {onIncrementInvoiceNo && (
                   <button
@@ -264,26 +264,26 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     className="no-print p-0.5 rounded hover:bg-orange-50 text-slate-400 hover:text-orange-600 transition-colors shrink-0 cursor-pointer"
                     title="เพิ่มเลขที่บิลถัดไป (+1)"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-4 h-4" />
                   </button>
                 )}
               </div>
             </div>
 
             {/* วันที่เอกสาร: ปรับขนาดตัวอักษรและล็อกบรรทัดเดียว ไม่ขึ้นบรรทัดใหม่ */}
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="font-semibold text-slate-700 whitespace-nowrap text-xs sm:text-sm shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-semibold text-slate-700 whitespace-nowrap text-sm sm:text-base shrink-0">
                 วันที่:
               </span>
               <div className="relative flex-1 min-w-0">
                 <button
                   type="button"
                   onClick={() => setShowDatePicker(!showDatePicker)}
-                  className="w-full text-left font-medium text-slate-800 bg-white print:bg-transparent px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 flex items-center justify-between text-xs sm:text-xs cursor-pointer min-w-0"
+                  className="w-full text-left font-medium text-slate-800 bg-white print:bg-transparent px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 flex items-center justify-between text-sm sm:text-base cursor-pointer min-w-0"
                   title="คลิกเพื่อเลือกวันที่"
                 >
                   <span className="whitespace-nowrap truncate">{formatThaiDate(meta.docDate)}</span>
-                  <Calendar className="w-3 h-3 text-orange-600 no-print shrink-0 ml-0.5" />
+                  <Calendar className="w-3.5 h-3.5 text-orange-600 no-print shrink-0 ml-0.5" />
                 </button>
                 {showDatePicker && (
                   <div className="no-print absolute z-20 top-full mt-1 bg-white p-2 rounded-lg shadow-xl border border-slate-200">
@@ -302,8 +302,8 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
 
             {/* เลขที่ PO */}
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="font-semibold text-slate-700 whitespace-nowrap text-xs sm:text-sm shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-semibold text-slate-700 whitespace-nowrap text-sm sm:text-base shrink-0">
                 เลขที่ PO:
               </span>
               <input
@@ -311,7 +311,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                 value={meta.poNo}
                 onChange={(e) => updateMeta('poNo', e.target.value)}
                 placeholder="ระบุถ้ามี"
-                className="px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 focus:bg-orange-50/50 w-full min-w-0 focus:outline-none text-xs sm:text-xs"
+                className="px-1.5 py-1 rounded border border-slate-200 focus:border-orange-400 focus:bg-orange-50/50 w-full min-w-0 focus:outline-none text-sm sm:text-base"
               />
             </div>
           </div>

@@ -296,6 +296,60 @@ export function incrementInvoiceNumber(current: string): string {
   return `${trimmed} 001`;
 }
 
+/**
+ * Determine the latest saved invoice number from history records.
+ * Picks the active series prefix (from the record with the newest docDate / savedAt),
+ * then returns the highest trailing sequence number within that prefix.
+ */
+export function getLatestSavedInvoiceNo(
+  records: Array<{ invoiceNo: string; docDate?: string; savedAt?: string }>
+): string | null {
+  if (!records || records.length === 0) return null;
+
+  const valid = records.filter(
+    (r) => r.invoiceNo && r.invoiceNo.trim() && r.invoiceNo.trim() !== 'TK-UNNAMED'
+  );
+  if (valid.length === 0) return null;
+
+  const parsed = valid
+    .map((r) => {
+      const trimmed = r.invoiceNo.trim();
+      const match = trimmed.match(/^(.*?)(\d+)$/);
+      if (!match) return null;
+      return {
+        raw: trimmed,
+        prefix: match[1],
+        num: parseInt(match[2], 10),
+        docDate: r.docDate || '',
+        savedTime: r.savedAt ? new Date(r.savedAt).getTime() || 0 : 0,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  if (parsed.length === 0) {
+    return valid[0].invoiceNo.trim();
+  }
+
+  // Find active series prefix using newest docDate (tie-break by savedAt)
+  const sortedByRecency = [...parsed].sort((a, b) => {
+    const dateCmp = b.docDate.localeCompare(a.docDate);
+    if (dateCmp !== 0) return dateCmp;
+    return b.savedTime - a.savedTime;
+  });
+
+  const activePrefix = sortedByRecency[0].prefix;
+  const sameSeries = parsed.filter((item) => item.prefix === activePrefix);
+
+  let best = sameSeries[0];
+  for (const item of sameSeries) {
+    if (item.num > best.num) {
+      best = item;
+    }
+  }
+
+  return best.raw;
+}
+
 export function getLastSavedOrPrintedInvoiceNo(): string | null {
   try {
     return localStorage.getItem(LOCAL_STORAGE_LAST_SAVED_PRINTED_KEY);

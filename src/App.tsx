@@ -22,6 +22,7 @@ import {
   getNextInvoiceNumber,
   calculateInvoice,
   incrementInvoiceNumber,
+  getLatestSavedInvoiceNo,
   getLastSavedOrPrintedInvoiceNo,
   setLastSavedOrPrintedInvoiceNo,
   getDefaultInvoiceNumber,
@@ -135,6 +136,7 @@ export default function App() {
       }
     }
     if (newMeta.invoiceNo !== meta.invoiceNo) {
+      setIsViewingHistory(false);
       if (newMeta.invoiceNo && newMeta.invoiceNo.trim()) {
         saveLastUserInvoiceNo(newMeta.invoiceNo);
         setLastSavedOrPrintedInvoiceNo(newMeta.invoiceNo);
@@ -173,6 +175,9 @@ export default function App() {
     }
   }, [saveToast]);
 
+  // Track whether current editor is viewing a historical invoice loaded from HistoryModal
+  const [isViewingHistory, setIsViewingHistory] = useState<boolean>(false);
+
   // Reset Notification / Undo state
   const [resetNotification, setResetNotification] = useState<{
     page: AppPageView;
@@ -182,6 +187,7 @@ export default function App() {
     prevQuotationMeta?: QuotationMeta;
     prevItems: InvoiceItem[];
     prevVatMode: VatMode;
+    prevIsViewingHistory?: boolean;
   } | null>(null);
 
   // Auto-dismiss reset notification
@@ -214,9 +220,11 @@ export default function App() {
     }
 
     const currentNo = meta.invoiceNo || 'TK-UNNAMED';
-    saveLastUserInvoiceNo(currentNo);
-    setLastSavedOrPrintedInvoiceNo(currentNo);
-    setLastSavedOrPrintedNo(currentNo);
+    if (!isViewingHistory) {
+      saveLastUserInvoiceNo(currentNo);
+      setLastSavedOrPrintedInvoiceNo(currentNo);
+      setLastSavedOrPrintedNo(currentNo);
+    }
 
     // Automatically save/archive the invoice into history as evidence
     handleSaveInvoice(true);
@@ -230,9 +238,6 @@ export default function App() {
     ).length;
 
     const currentNo = meta.invoiceNo || 'TK-UNNAMED';
-    saveLastUserInvoiceNo(currentNo);
-    setLastSavedOrPrintedInvoiceNo(currentNo);
-    setLastSavedOrPrintedNo(currentNo);
 
     const { record, isNew, allRecords } = await saveInvoiceToIndexedDB({
       invoiceNo: currentNo,
@@ -255,6 +260,19 @@ export default function App() {
 
     setHistoryRecords(allRecords);
 
+    if (!isViewingHistory) {
+      saveLastUserInvoiceNo(currentNo);
+      setLastSavedOrPrintedInvoiceNo(currentNo);
+      setLastSavedOrPrintedNo(currentNo);
+    } else {
+      const latestSavedNo = getLatestSavedInvoiceNo(allRecords);
+      if (latestSavedNo) {
+        saveLastUserInvoiceNo(latestSavedNo);
+        setLastSavedOrPrintedInvoiceNo(latestSavedNo);
+        setLastSavedOrPrintedNo(latestSavedNo);
+      }
+    }
+
     if (!isSilent) {
       setSaveToast({
         message: isNew
@@ -267,9 +285,7 @@ export default function App() {
 
   // Load a saved invoice record back into the editor
   const handleLoadInvoiceFromHistory = (record: SavedInvoiceRecord) => {
-    saveLastUserInvoiceNo(record.invoiceNo);
-    setLastSavedOrPrintedInvoiceNo(record.invoiceNo);
-    setLastSavedOrPrintedNo(record.invoiceNo);
+    setIsViewingHistory(true);
 
     if (record.snapshot) {
       setCustomer({
@@ -442,9 +458,24 @@ export default function App() {
     }
 
     const todayISO = getTodayISODate();
-    // ใช้เลขที่บิลปัจจุบัน (หรือล่าสุดที่จำไว้) แล้วรันเลขที่บิลถัดไป (+1) โดยอัตโนมัติ
+    // หากกำลังเปิดดูบิลย้อนหลัง (หรือบิลบนหน้าจอเป็นบิลที่บันทึกไว้ในประวัติ) ให้รันเลขต่อจากใบล่าสุดที่บันทึกไว้เสมอ
+    const latestSavedNo = getLatestSavedInvoiceNo(historyRecords);
+    const isCurrentInHistory = historyRecords.some(
+      (r) => r.invoiceNo.trim() === (meta.invoiceNo || '').trim()
+    );
     const currentInvoiceNo =
-      meta.invoiceNo || getLastUserInvoiceNo() || lastSavedOrPrintedNo || getDefaultInvoiceNumber();
+      isViewingHistory || (isCurrentInHistory && latestSavedNo)
+        ? latestSavedNo ||
+          lastSavedOrPrintedNo ||
+          getLastSavedOrPrintedInvoiceNo() ||
+          getLastUserInvoiceNo() ||
+          meta.invoiceNo ||
+          getDefaultInvoiceNumber()
+        : meta.invoiceNo ||
+          latestSavedNo ||
+          getLastUserInvoiceNo() ||
+          lastSavedOrPrintedNo ||
+          getDefaultInvoiceNumber();
     const nextInvoiceNo = incrementInvoiceNumber(currentInvoiceNo);
     saveLastUserInvoiceNo(nextInvoiceNo);
     setLastSavedOrPrintedInvoiceNo(nextInvoiceNo);
@@ -458,7 +489,9 @@ export default function App() {
       prevMeta: { ...meta },
       prevItems: [...items],
       prevVatMode: vatMode,
+      prevIsViewingHistory: isViewingHistory,
     });
+    setIsViewingHistory(false);
 
     // ล้างเฉพาะข้อมูลลูกค้า / ผู้ซื้อ (ไม่ล้างข้อมูลผู้ออกใบกำกับภาษี / ผู้ขาย)
     setCustomer({
@@ -514,11 +547,12 @@ export default function App() {
 
     if (resetNotification.prevMeta) {
       const restoredNo = resetNotification.prevMeta.invoiceNo;
-      if (restoredNo && restoredNo.trim()) {
+      if (restoredNo && restoredNo.trim() && !resetNotification.prevIsViewingHistory) {
         saveLastUserInvoiceNo(restoredNo);
         setLastSavedOrPrintedInvoiceNo(restoredNo);
         setLastSavedOrPrintedNo(restoredNo);
       }
+      setIsViewingHistory(Boolean(resetNotification.prevIsViewingHistory));
       setCustomer(resetNotification.prevCustomer);
       setMeta(resetNotification.prevMeta);
       setItems(resetNotification.prevItems);
@@ -544,6 +578,7 @@ export default function App() {
   // Increment invoice number when user explicitly clicks the button
   const handleIncrementInvoiceNo = () => {
     const nextNo = incrementInvoiceNumber(meta.invoiceNo);
+    setIsViewingHistory(false);
     saveLastUserInvoiceNo(nextNo);
     setLastSavedOrPrintedInvoiceNo(nextNo);
     setLastSavedOrPrintedNo(nextNo);
@@ -560,6 +595,7 @@ export default function App() {
   };
 
   const handleApplyInvoiceNo = (newNo: string) => {
+    setIsViewingHistory(false);
     saveLastUserInvoiceNo(newNo);
     setLastSavedOrPrintedInvoiceNo(newNo);
     setLastSavedOrPrintedNo(newNo);
